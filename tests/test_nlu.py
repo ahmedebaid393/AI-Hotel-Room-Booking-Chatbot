@@ -67,3 +67,11 @@ def test_entity_extractor_slots():
     assert ext.extract("No breakfast please").breakfast_included is False
     assert ext.extract("Yes, add breakfast").breakfast_included is True
     assert ext.extract("Sarah Connor", expecting_name=True).guest_name == "Sarah Connor"
+
+    # Shorthand guest+room combinations during COLLECTING_PARTY_ROOM
+    e_combo1 = ext.extract("2, Deluxe Double", expecting_guests=True)
+    assert e_combo1.num_guests == 2 and e_combo1.room_type == RoomType.DELUXE_DOUBLE
+    e_combo2 = ext.extract("2 and Deluxe Double", expecting_guests=True)
+    assert e_combo2.num_guests == 2 and e_combo2.room_type == RoomType.DELUXE_DOUBLE
+    e_combo3 = ext.extract("2, 1 infant", expecting_guests=True)
+    assert e_combo3.num_guests == 3

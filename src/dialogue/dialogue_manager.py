@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from typing import Optional
 
 from src.domain.models import BookingRecord, BookingStatus, PaymentMethod, RoomType
@@ -50,6 +50,7 @@ class DialogueManager:
         self.state: DialogueState = DialogueState.IDLE
         self.booking: BookingRecord = BookingRecord()
         self._pending_cancel_id: Optional[str] = None
+        self._suggested_dates: Optional[tuple[date, date]] = None
 
     @property
     def reference_date(self) -> date:
@@ -60,6 +61,7 @@ class DialogueManager:
         self.state = DialogueState.IDLE
         self.booking = BookingRecord()
         self._pending_cancel_id = None
+        self._suggested_dates = None
 
     def handle_message(self, user_text: str) -> DialogueResponse:
         """Process one user turn and return the bot reply + updated live booking state."""
@@ -71,6 +73,7 @@ class DialogueManager:
         entities = self.extractor.extract(
             text,
             expecting_name=(self.state == DialogueState.COLLECTING_NAME),
+            expecting_guests=(self.state == DialogueState.COLLECTING_PARTY_ROOM),
         )
 
         # 1. Collect any FAQ interruptions from multi-clause utterances
@@ -136,16 +139,42 @@ class DialogueManager:
 
         # Active slot-filling states
         if self.state == DialogueState.COLLECTING_NAME:
+            if primary_intent == "cancel_booking":
+                self.reset_session()
+                return "Booking cancelled. Let me know whenever you'd like to start again!"
             if not entities.guest_name:
-                return "Could you please share the full name for the reservation?"
+                if primary_intent == "deny":
+                    return (
+                        "I understand, though a guest name is required to hold a room reservation. "
+                        "Please share your name, or type **cancel** to stop."
+                    )
+                return "Could you please share the full name for the reservation (e.g., *Alex Mercer*)?"
             self.booking.guest_name = entities.guest_name
             self._apply_extracted_slots(entities)
             return self._advance_booking_flow()
 
         if self.state == DialogueState.COLLECTING_DATES:
+            if primary_intent == "cancel_booking":
+                self.reset_session()
+                return "Booking cancelled. Let me know if you'd like to start over!"
+            if primary_intent == "confirm" and self._suggested_dates:
+                self.booking.check_in, self.booking.check_out = self._suggested_dates
+                self._suggested_dates = None
+                return self._advance_booking_flow()
+            if entities.flexible_dates and not (entities.check_in or entities.single_date):
+                days_until_fri = (4 - self.reference_date.weekday()) % 7 or 7
+                sug_in = self.reference_date + timedelta(days=days_until_fri)
+                sug_out = sug_in + timedelta(days=2)
+                self._suggested_dates = (sug_in, sug_out)
+                return (
+                    f"No problem! Since your dates are flexible, I can suggest our next weekend stay: "
+                    f"**{sug_in.isoformat()} to {sug_out.isoformat()} (2 nights)**. "
+                    "Reply **yes** to use these dates, or tell me any dates you prefer (e.g., *tomorrow for 3 nights*)."
+                )
             err = self._apply_dates(entities)
             if err:
                 return err
+            self._suggested_dates = None
             self._apply_extracted_slots(entities)
             return self._advance_booking_flow()
 
@@ -157,6 +186,8 @@ class DialogueManager:
             if self.booking.num_guests is not None and self.booking.room_type is None:
                 self.booking.room_type = suggest_room_for_guests(self.booking.num_guests)
             if self.booking.num_guests is None:
+                if self.booking.room_type is not None:
+                    return f"Got it—**{self.booking.room_type.value}**! How many guests will be staying?"
                 return "How many guests will be staying, and which room type would you prefer (Single, Deluxe Double, or Executive Suite)?"
             ok, err = validate_room_capacity(self.booking.num_guests, self.booking.room_type)  # type: ignore[arg-type]
             if not ok:
@@ -499,7 +530,7 @@ class DialogueManager:
     @staticmethod
     def _format_summary(booking: BookingRecord, ask_confirm: bool) -> str:
         header = "Here is your booking summary:" if ask_confirm else f"Reservation **{booking.booking_id}** ({booking.status.value}):"
-        footer = "\nShall I confirm this reservation?" if ask_confirm else ""
+        footer = "\n\nShall I confirm this reservation?" if ask_confirm else ""
         return (
             f"{header}\n"
             f"- **Guest:** {booking.guest_name}\n"

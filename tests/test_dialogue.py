@@ -177,3 +177,39 @@ def test_edge_cases_and_interactive_recovery(tmp_path):
     r_can_miss = dm.handle_message("#GH-9999")
     assert "not found" in r_can_miss.reply.lower()
 
+
+def test_conversational_edge_cases_refusal_and_flexible_dates(tmp_path):
+    dm = _make_manager(tmp_path)
+    dm.handle_message("I'd like to book a room")
+
+    # Refusing name should NOT save "No Name" or "Don't Know" as guest_name
+    r_no_name = dm.handle_message("no name")
+    assert dm.booking.guest_name is None
+    assert dm.state == DialogueState.COLLECTING_NAME
+    assert "name" in r_no_name.reply.lower()
+
+    r_idk = dm.handle_message("don't know!")
+    assert dm.booking.guest_name is None
+    assert dm.state == DialogueState.COLLECTING_NAME
+
+    dm.handle_message("Ahmed Ebid")
+    assert dm.state == DialogueState.COLLECTING_DATES
+
+    # Flexible dates should suggest upcoming weekend and accept "yes"
+    r_flex = dm.handle_message("flexible dates!")
+    assert "flexible" in r_flex.reply.lower()
+    assert dm.state == DialogueState.COLLECTING_DATES
+
+    r_accept = dm.handle_message("yes")
+    assert dm.state == DialogueState.COLLECTING_PARTY_ROOM
+    assert dm.booking.nights == 2
+
+    # Relative date phrase ("tomorrow for 3 nights")
+    dm2 = _make_manager(tmp_path)
+    dm2.handle_message("Book a room")
+    dm2.handle_message("Ahmed Ebid")
+    dm2.handle_message("tomorrow for 3 nights")
+    assert dm2.state == DialogueState.COLLECTING_PARTY_ROOM
+    assert dm2.booking.nights == 3
+
+
