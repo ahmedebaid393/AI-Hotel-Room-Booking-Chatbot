@@ -1,0 +1,21 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches & coverage
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local SQLite database runtime files
+*.db
+*.sqlite3
+
+# macOS / IDE
+.DS_Store
+.vscode/
+.idea/

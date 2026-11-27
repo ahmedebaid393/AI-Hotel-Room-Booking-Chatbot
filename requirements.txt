@@ -1,0 +1,12 @@
+# Core runtime dependencies (100% offline CPU execution, <15s install)
+scikit-learn>=1.3.0
+python-dateutil>=2.8.2
+streamlit>=1.30.0
+
+# Evaluation & visualization
+matplotlib>=3.8.0
+numpy>=1.24.0
+
+# Automated testing
+pytest>=8.0.0
+pytest-cov>=4.1.0

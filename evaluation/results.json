@@ -1,0 +1,25 @@
+{
+  "num_samples": 280,
+  "num_intents": 14,
+  "cv_folds": 5,
+  "models": {
+    "Keyword Baseline": {
+      "accuracy": 0.7357,
+      "macro_precision": 0.864,
+      "macro_recall": 0.7357,
+      "macro_f1": 0.7263
+    },
+    "Word TF-IDF + LogReg": {
+      "accuracy": 0.8036,
+      "macro_precision": 0.8133,
+      "macro_recall": 0.8036,
+      "macro_f1": 0.8042
+    },
+    "Word+Char TF-IDF + LinearSVC": {
+      "accuracy": 0.8643,
+      "macro_precision": 0.8703,
+      "macro_recall": 0.8643,
+      "macro_f1": 0.862
+    }
+  }
+}
