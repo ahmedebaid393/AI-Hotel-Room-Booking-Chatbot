@@ -1,0 +1,29 @@
+name: CI — Tests & NLU Benchmark
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run pytest with coverage
+        run: PYTHONPATH=. pytest --cov=src --cov-report=term-missing --cov-fail-under=85
+
+      - name: Run 5-fold CV NLU benchmark
+        run: MPLCONFIGDIR=/tmp/mpl PYTHONPATH=. python evaluation/benchmark.py
