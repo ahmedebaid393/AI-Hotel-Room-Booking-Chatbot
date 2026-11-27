@@ -4,7 +4,7 @@
 ![scikit-learn](https://img.shields.io/badge/NLU-scikit--learn-2B6CB0?style=flat-square&logo=scikit-learn&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-0F766E?style=flat-square&logo=streamlit&logoColor=white)
 ![SQLite](https://img.shields.io/badge/Database-SQLite-4A5568?style=flat-square&logo=sqlite&logoColor=white)
-![Tests](https://img.shields.io/badge/pytest-21%2F21%20passed-16A34A?style=flat-square)
+![Tests](https://img.shields.io/badge/pytest-22%2F22%20passed-16A34A?style=flat-square)
 ![Coverage](https://img.shields.io/badge/Core%20Coverage-90%25-0F766E?style=flat-square)
 ![Macro-F1](https://img.shields.io/badge/5--Fold%20CV%20Macro--F1-86.2%25-D97706?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-334155?style=flat-square)
@@ -141,16 +141,14 @@ hotel_chatbot/
 git clone git@github.com:ahmedebaid393/AI-Hotel-Room-Booking-Chatbot.git
 cd AI-Hotel-Room-Booking-Chatbot
 
-# 2. Create a virtual environment and install dependencies (<15s on CPU)
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+# 2. Install dependencies into a local .venv (<15s on CPU)
+make install
 
 # 3. Launch the Streamlit Web UI (Chat + Live Booking Card)
-streamlit run src/presentation/app.py
+make run
 
 # Or launch the terminal CLI
-python -m src.presentation.cli
+make cli
 ```
 
 ---
@@ -158,11 +156,11 @@ python -m src.presentation.cli
 ## Testing & Benchmarking
 
 ```bash
-# Run full automated test suite with coverage report (21/21 passing, 90% core coverage)
-PYTHONPATH=. pytest --cov=src --cov-report=term-missing
+# Run full automated test suite with coverage report (22/22 passing)
+make test
 
 # Reproduce 5-fold Stratified CV benchmark & regenerate plots
-PYTHONPATH=. python evaluation/benchmark.py
+make benchmark
 ```
 
 ---
